@@ -2186,7 +2186,9 @@ html[data-theme="metal"] #accueilPage .acc-bento .bt-enc .enc-part b { font-fami
 .params-menu small { display: block; font-size: 11px; opacity: 0.6; }
 .params-veil { display: none; position: fixed; inset: 0; z-index: 11999; }
 .params-veil.open { display: block; }
-#prefsModal .modal-box { max-width: 380px; text-align: left; }
+#prefsModal { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; align-items: safe center !important; padding: 12px; }
+#prefsModal .modal-box { max-width: 380px; text-align: left; max-height: none !important; overflow: visible !important; margin: auto; flex: 0 0 auto; }
+#prefsModal .modal-box > .modal-cancel { display: block; width: 100%; margin: 12px 0 0; padding: 12px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.18) !important; background: rgba(255,255,255,0.08) !important; color: #fff !important; font-size: 14px; font-weight: 600; }
 #prefsModal .modal-title { text-align: center; }
 .pref-sec { font-family: var(--f-label); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,0.55); margin: 4px 2px 8px; }
 .pref-opts { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
@@ -6844,6 +6846,7 @@ neoSync();
 <div id="prefsModal" class="modal-overlay" onclick="if(event.target===this)closePrefs()">
     <div class="modal-box" role="dialog" aria-modal="true" aria-label="Préférences">
         <div class="modal-title">PRÉFÉRENCES</div>
+        <div class="pref-scroll">
         <div class="pref-sec">Ma carte bancaire</div>
         <div class="pref-opts" id="prefCbOpts">
             <button class="pref-opt" data-cb="immediat"><span class="pref-dot"></span><span><b>Débit immédiat</b><small>Chaque paiement CB sort tout de suite du compte. Le Solde Prévisionnel réserve le reste des budgets de tes catégories.</small></span></button>
@@ -6858,7 +6861,8 @@ neoSync();
         </div>
         <div class="pref-sec">Code PIN</div>
         <div class="pin-pref" id="pinPref"></div>
-        <p class="pref-note" style="text-align:center;opacity:.6;margin-top:12px">Version client 19-12 · 15h14</p>
+        <p class="pref-note" style="text-align:center;opacity:.6;margin-top:12px">Version client 19-12 · 17h46</p>
+        </div>
         <button class="modal-cancel" onclick="closePrefs()">Fermer</button>
     </div>
 </div>
@@ -8093,6 +8097,25 @@ html:not([data-theme="sobre"]) .nav-bar .nav-btn.nav-btn.active {
     box-shadow: 0 4px 16px color-mix(in srgb, var(--navc) 45%, transparent), inset 0 1px 0 rgba(255,255,255,0.22) !important;
 }
 html:not([data-theme="sobre"]) .nav-bar .nav-btn.nav-btn.active .nb-lbl { color: #fff !important; }
+
+/* PC en débit immédiat : le Solde prévisionnel descend à la place de l'Encours CB, les boutons du haut prennent sa place (demande de Ben, 2026-12-19) */
+@media (min-width: 1024px) {
+    html.cb-imm:not(.cb-enc-reste) #accueilPage:not([style*="display: none"]) {
+        grid-template-areas:
+            "s s s s s a a a a a a a a a a a a a a a a a a a a k k k"
+            "l l l l l q q q q q q p p p p p p p z z z z z c c c c c"
+            "j j j j j j j j j j j j j j j j j j j j j j j j j j j j" !important;
+    }
+    html.cb-imm:not(.cb-enc-reste) #accueilPage.cb-multi:not([style*="display: none"]) {
+        grid-template-areas:
+            "s s s s s a a a a a a a a a a a a a a a a a a a a k k k"
+            "l l l l l l l q q q q q q q p p p p p p p z z z z z z z"
+            "c c c c c c c c c c c c c c c c c c c c c c c c c c c c"
+            "j j j j j j j j j j j j j j j j j j j j j j j j j j j j" !important;
+    }
+    html.cb-imm:not(.cb-enc-reste) #accueilPage .acc-bento .bt.bt-ep { grid-area: q !important; }
+    html.cb-imm:not(.cb-enc-reste) #accueilPage .acc-bento .bt.bt-prev .chip-label { font-size: var(--prevLbl, 18px) !important; }
+}
 
 /* ===== Accueil « finitions » (2026-12-19) ===== */
 #accueilPage .acc-bento .ct { font-size: 0.58em; opacity: 0.82; letter-spacing: 0; margin-left: 0.02em; }
