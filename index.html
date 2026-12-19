@@ -6854,11 +6854,11 @@ neoSync();
         <div class="pref-opts" id="prefAccOpts">
             <button class="pref-opt" data-acc="acc-fin"><span class="pref-dot"></span><span><b>Finitions</b><small>Tuiles avec couleur d'accent, centimes plus discrets.</small></span></button>
             <button class="pref-opt" data-acc="acc-hero"><span class="pref-dot"></span><span><b>Grande carte</b><small>Le solde dans une grande carte en dégradé, le reste en liste.</small></span></button>
-            <button class="pref-opt" data-acc="acc-neon"><span class="pref-dot"></span><span><b>Néon</b><small>Contours et montants lumineux (par défaut ; le thème Sobre reste sans néon).</small></span></button>
+            <button class="pref-opt" data-acc="acc-neon"><span class="pref-dot"></span><span><b>Néon</b><small>Contours et montants lumineux, avec le thème Néon seulement (par défaut). Les autres thèmes affichent Finitions.</small></span></button>
         </div>
         <div class="pref-sec">Code PIN</div>
         <div class="pin-pref" id="pinPref"></div>
-        <p class="pref-note" style="text-align:center;opacity:.6;margin-top:12px">Version client 19-12 · 13h53</p>
+        <p class="pref-note" style="text-align:center;opacity:.6;margin-top:12px">Version client 19-12 · 15h14</p>
         <button class="modal-cancel" onclick="closePrefs()">Fermer</button>
     </div>
 </div>
@@ -8057,6 +8057,43 @@ render();
     }
 }
 
+/* Débit immédiat (pas de tuile Encours CB) : pas de rangée vide sur téléphone */
+@media (max-width: 767px) {
+    html.cb-imm:not(.cb-enc-reste) #accueilPage .acc-bento {
+        grid-template-rows: minmax(calc(var(--u) * 0.9), 1.3fr) repeat(2, minmax(calc(var(--u) * 0.6), 1fr)) var(--ucb) var(--ucb) !important;
+        grid-template-areas:
+            "s s s s s s s s s s s s"
+            "p p p p p p l l l l l l"
+            "q q q q q q z z z z z z"
+            ". . . c c c c c c . . ."
+            ". . . c c c c c c . . ." !important;
+    }
+    html.acc-hero.cb-imm:not(.cb-enc-reste) #accueilPage .acc-bento {
+        grid-template-rows: minmax(calc(var(--u) * 1.1), 2.2fr) repeat(4, minmax(42px, 1fr)) var(--ucb) var(--ucb) !important;
+        grid-template-areas: "s s s s s s s s s s s s" "p p p p p p p p p p p p" "l l l l l l l l l l l l"
+            "q q q q q q q q q q q q" "z z z z z z z z z z z z" ". . . c c c c c c . . ." ". . . c c c c c c . . ." !important;
+    }
+}
+
+/* Barre du bas aux couleurs du thème (2026-12-19, Ben n'aimait pas violet / rose / vert) — tous les thèmes sauf Sobre, Paysage et Néon */
+html { --navc: var(--accent); }
+html.th-classic { --navc: #7c6cff; } html.th-kawaii { --navc: #ff9ecf; } html.th-metal { --navc: #ff3b30; } html.th-girly { --navc: #ff5fb0; }
+html.th-animaux { --navc: #f0a04b; } html.th-floral { --navc: #ff8fab; } html.th-sport { --navc: #ffd166; } html.th-rugby { --navc: #5b8cff; }
+html:not([data-theme="sobre"]) .nav-bar .nav-btn.nav-btn {
+    background: linear-gradient(145deg, color-mix(in srgb, var(--navc) 16%, #1c1c22), color-mix(in srgb, var(--navc) 6%, #0c0c10)) !important;
+    border: 1px solid color-mix(in srgb, var(--navc) 28%, transparent) !important;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08) !important;
+    filter: none !important;
+}
+html:not([data-theme="sobre"]) .nav-bar .nav-btn.nav-btn:not(.active) .nb-lbl { color: rgba(255,255,255,0.6) !important; }
+html:not([data-theme="sobre"]) .nav-bar .nav-btn.nav-btn:not(.active) .ico { opacity: 0.75; }
+html:not([data-theme="sobre"]) .nav-bar .nav-btn.nav-btn.active {
+    background: linear-gradient(145deg, color-mix(in srgb, var(--navc) 55%, #222), color-mix(in srgb, var(--navc) 30%, #0a0a0a)) !important;
+    border-color: var(--navc) !important; outline: none !important;
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--navc) 45%, transparent), inset 0 1px 0 rgba(255,255,255,0.22) !important;
+}
+html:not([data-theme="sobre"]) .nav-bar .nav-btn.nav-btn.active .nb-lbl { color: #fff !important; }
+
 /* ===== Accueil « finitions » (2026-12-19) ===== */
 #accueilPage .acc-bento .ct { font-size: 0.58em; opacity: 0.82; letter-spacing: 0; margin-left: 0.02em; }
 #accueilPage .acc-bento .bt-solde { --acc: #5be3a1; } #accueilPage .acc-bento .bt-prev { --acc: #a99bff; }
@@ -8122,19 +8159,19 @@ html #accueilPage .acc-bento .bt-enc .chip-label::before { display: none; }
 }
 /* ===== Style d'accueil 3 : « Néon » (html.acc-neon, téléphone) ===== */
 @media (max-width: 767px) {
-    html.acc-neon:not(.th-sobre) #accueilPage .acc-bento .bt:not(.bt-cb) {
+    html.acc-neon.th-neon #accueilPage .acc-bento .bt:not(.bt-cb) {
         background: rgba(8, 10, 24, .62) !important; border: 1.5px solid var(--acc) !important; border-radius: 20px !important;
         box-shadow: 0 0 14px color-mix(in srgb, var(--acc) 55%, transparent), inset 0 0 18px color-mix(in srgb, var(--acc) 22%, transparent) !important;
     }
-    html.acc-neon:not(.th-sobre) #accueilPage .acc-bento .bt:not(.bt-cb)::after { background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 14%, transparent), transparent 45%); }
-    html.acc-neon:not(.th-sobre) #accueilPage .acc-bento .bt:not(.bt-cb) .chip-label { color: var(--acc) !important; text-shadow: 0 0 8px color-mix(in srgb, var(--acc) 70%, transparent) !important; }
-    html.acc-neon:not(.th-sobre) #accueilPage .acc-bento .bt:not(.bt-cb) .chip-label::before { display: none; }
-    html.acc-neon:not(.th-sobre) #accueilPage .acc-bento .bt:not(.bt-cb) :is(.chip-val, .mini-val, .enc-part b) {
+    html.acc-neon.th-neon #accueilPage .acc-bento .bt:not(.bt-cb)::after { background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 14%, transparent), transparent 45%); }
+    html.acc-neon.th-neon #accueilPage .acc-bento .bt:not(.bt-cb) .chip-label { color: var(--acc) !important; text-shadow: 0 0 8px color-mix(in srgb, var(--acc) 70%, transparent) !important; }
+    html.acc-neon.th-neon #accueilPage .acc-bento .bt:not(.bt-cb) .chip-label::before { display: none; }
+    html.acc-neon.th-neon #accueilPage .acc-bento .bt:not(.bt-cb) :is(.chip-val, .mini-val, .enc-part b) {
         color: #fff !important; overflow: visible !important; text-shadow: 0 0 6px var(--acc), 0 0 18px var(--acc), 0 0 34px color-mix(in srgb, var(--acc) 60%, transparent) !important;
     }
-    html.acc-neon:not(.th-sobre) #accueilPage .acc-bento .bt-enc .enc-part small { color: var(--acc) !important; }
-    html.acc-neon:not(.th-sobre) #accueilPage .acc-bento .bt-enc .enc-part + .enc-part { border-left-color: color-mix(in srgb, var(--acc) 60%, transparent) !important; }
-    html.acc-neon:not(.th-sobre) #accueilPage .acc-month b i { box-shadow: 0 0 10px var(--acc); }
+    html.acc-neon.th-neon #accueilPage .acc-bento .bt-enc .enc-part small { color: var(--acc) !important; }
+    html.acc-neon.th-neon #accueilPage .acc-bento .bt-enc .enc-part + .enc-part { border-left-color: color-mix(in srgb, var(--acc) 60%, transparent) !important; }
+    html.acc-neon.th-neon #accueilPage .acc-month b i { box-shadow: 0 0 10px var(--acc); }
 }
 
 /* ===== Tuiles de l'Accueil aux couleurs de chaque thème (2026-12-19, demande de Ben) =====
@@ -8172,8 +8209,8 @@ html.th-rugby #accueilPage .acc-bento .bt.bt-solde { --acc2: #ffffff; }
     }
 }
 /* Les montants prennent la couleur d'accent du thème (Finitions et Grande carte ; le Néon les garde blancs et lumineux) */
-html:not(.th-sobre):not(.acc-neon) #accueilPage .acc-bento .bt:not(.bt-cb):not(.bt-solde) :is(.chip-val, .mini-val) { color: var(--acc) !important; }
-html:not(.th-sobre):not(.acc-neon):not(.acc-hero) #accueilPage .acc-bento .bt-solde .chip-val { color: var(--acc) !important; }
+html:not(.th-sobre):not(.acc-neon.th-neon) #accueilPage .acc-bento .bt:not(.bt-cb):not(.bt-solde) :is(.chip-val, .mini-val) { color: var(--acc) !important; }
+html:not(.th-sobre):not(.acc-neon.th-neon):not(.acc-hero) #accueilPage .acc-bento .bt-solde .chip-val { color: var(--acc) !important; }
 
 
 /* ===== Thème Néon : une seule couleur (--neo) en nuances ===== */
