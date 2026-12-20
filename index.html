@@ -4861,16 +4861,28 @@ const THEMES = {
         emo: ['🏉','🏉','🏉','🏆'], tile: 'linear-gradient(90deg,#1f3c88 0 33%,#f2f2f2 33% 66%,#c8102e 66%)' },
     // Néon : une seule couleur en nuances, choisie à l'ouverture du thème (localStorage mbz_neon). Base Sobre (icônes au trait).
     neon: { base: 'sobre', name: 'Néon', bg: '#07070d', ink: '#ffffff',
-        fonts: 'family=Orbitron:wght@600;700&family=Rajdhani:wght@500;600;700',
-        f: ["'Orbitron', sans-serif", "'Rajdhani', sans-serif", "'Rajdhani', sans-serif"],
+        fonts: 'family=Exo+2:wght@500;600;700;800',
+        f: ["'Exo 2', sans-serif", "'Exo 2', sans-serif", "'Exo 2', sans-serif"],
         grad: ['#0a0a14', '#020204'], pattern: 'neon', motion: 'none',
         emo: ['⚡'], tile: 'radial-gradient(circle at 50% 115%, #00e5ff 0%, #07070d 62%)' },
 };
 function neoColor() { try { const c = localStorage.getItem('mbzcli_neon'); if (/^#[0-9a-f]{6}$/i.test(c || '')) return c; } catch (e) {} return '#00e5ff'; }
+/* Couleur néon lisible : une couleur trop sombre (noir, bleu nuit…) est éclaircie vers le blanc
+   jusqu'à rester lisible sur le fond noir (titres des tuiles, icônes, barre du bas). */
+function neoReadable(c) {
+    const v = parseInt(c.slice(1), 16), base = [v >> 16, (v >> 8) & 255, v & 255];
+    const lum = a => a.map(x => { x /= 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); })
+        .reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
+    let t = 0, rgb = base;
+    while (lum(rgb) < 0.4 && t < 1) { t += 0.05; rgb = base.map(x => Math.round(x + (255 - x) * t)); }
+    return '#' + rgb.map(x => x.toString(16).padStart(2, '0')).join('');
+}
 function neoSync() {
-    const c = neoColor();
+    const raw = neoColor(), c = neoReadable(raw);
+    document.documentElement.classList.toggle('neo-dark', c !== raw.toLowerCase());
     document.documentElement.style.setProperty('--neo', c);
-    if (THEMES.neon) THEMES.neon.tile = `radial-gradient(circle at 50% 115%, ${c} 0%, #07070d 62%)`;
+    document.documentElement.style.setProperty('--neo-raw', raw);
+    if (THEMES.neon) THEMES.neon.tile = `radial-gradient(circle at 50% 115%, ${raw} 0%, #07070d 62%)`;
     return c;
 }
 /* Photos libres de droits (licence Pexels : usage gratuit, sans attribution obligatoire) */
@@ -6973,7 +6985,7 @@ neoSync();
         </div>
         <div class="pref-sec">Code PIN</div>
         <div class="pin-pref" id="pinPref"></div>
-        <p class="pref-note" style="text-align:center;opacity:.6;margin-top:12px">Version client 19-12 · 19h39</p>
+        <p class="pref-note" style="text-align:center;opacity:.6;margin-top:12px">Version client 20-12 · 09h35</p>
         </div>
         <button class="modal-cancel" onclick="closePrefs()">Fermer</button>
     </div>
@@ -8354,6 +8366,13 @@ html:not(.th-sobre):not(.acc-neon.th-neon):not(.acc-hero) #accueilPage .acc-bent
 html.th-neon { --neo: #00e5ff; --sb-ink: var(--neo); --sb-mute: color-mix(in srgb, var(--neo) 55%, #ffffff); --sb-panel: rgba(4, 4, 10, 0.62);
     --sb-line: color-mix(in srgb, var(--neo) 45%, transparent); --neo-glow: color-mix(in srgb, var(--neo) 60%, transparent); }
 html.th-neon body { background: #05050a; }
+/* Couleur néon sombre (éclaircie par neoReadable) : bordures des bulles et des boutons plus nettes */
+html.th-neon.neo-dark { --sb-line: color-mix(in srgb, var(--neo) 80%, transparent); }
+html.th-neon.neo-dark #accueilPage .acc-bento .bt:not(.bt-cb) { border: 1.5px solid var(--sb-line) !important; }
+/* …mais le fond (halos, reflets des tuiles et des boutons) garde la couleur choisie */
+html.th-neon.neo-dark { --neo-glow: color-mix(in srgb, var(--neo-raw) 60%, transparent); }
+html.th-neon.neo-dark #accueilPage .acc-bento .bt:not(.bt-cb)::after { background: linear-gradient(180deg, color-mix(in srgb, var(--neo-raw) 30%, transparent), transparent 45%) !important; }
+html.th-neon.neo-dark .icon-btn.icon-btn.icon-btn, html.th-neon.neo-dark .nav-btn.nav-btn { box-shadow: 0 0 10px var(--neo-glow), inset 0 0 10px color-mix(in srgb, var(--neo-raw) 35%, transparent) !important; }
 html.th-neon .icon-btn.icon-btn.icon-btn, html.th-neon .nav-btn.nav-btn {
     background: rgba(4, 4, 10, 0.6) !important; border: 1.5px solid var(--sb-line) !important; box-shadow: 0 0 10px var(--neo-glow), inset 0 0 10px color-mix(in srgb, var(--neo) 18%, transparent) !important; }
 html.th-neon .icon-btn .ico::before, html.th-neon .nav-btn .ico::before { filter: drop-shadow(0 0 4px var(--neo)); }
@@ -8366,8 +8385,10 @@ html.th-neon #accueilPage .acc-bento .bt-enc { --acc: var(--neo); }
 html.th-neon #accueilPage .acc-bento .bt-ep { --acc: color-mix(in srgb, var(--neo) 55%, #ffffff); }
 html.th-neon #accueilPage .acc-bento .bt-pv { --acc: color-mix(in srgb, var(--neo) 75%, #ffffff); }
 html.th-neon #accueilPage .acc-bento .bt.bt.bt:not(.bt-cb) { border-radius: 14px !important; }
-html.th-neon #accueilPage .acc-bento .bt:not(.bt-cb) :is(.chip-val, .mini-val, .enc-part b) { font-family: 'Orbitron', 'Inter', sans-serif !important; letter-spacing: 0 !important; }
-html.th-neon #accueilPage .acc-bento .bt:not(.bt-cb) .chip-label, html.th-neon #accueilPage .acc-bento .bt-enc .enc-part small { font-family: 'Rajdhani', 'Inter', sans-serif !important; font-weight: 600 !important; }
+html.th-neon #accueilPage .acc-bento .bt:not(.bt-cb) :is(.chip-val, .mini-val, .enc-part b) { font-family: 'Exo 2', 'Inter', sans-serif !important; font-weight: 800 !important; letter-spacing: 0 !important; }
+html.th-neon #accueilPage .acc-bento .bt:not(.bt-cb) .chip-label, html.th-neon #accueilPage .acc-bento .bt-enc .enc-part small { font-family: 'Exo 2', 'Inter', sans-serif !important; font-weight: 600 !important; letter-spacing: 1px !important; white-space: nowrap; }
+/* « Solde prévisionnel » doit tenir sur une ligne */
+html.th-neon #accueilPage .acc-bento :is(.bt-prev, .bt-solde) .chip-label { white-space: nowrap !important; font-size: clamp(8px, 7.6cqw, 22px) !important; }
 html.th-neon :is(.cat-card, .sum-card, .title-btn, .tx-row, .hist-card, .hm-card, .hs-chip) { border-color: var(--sb-line) !important; box-shadow: 0 0 8px color-mix(in srgb, var(--neo) 30%, transparent) !important; }
 html.th-neon .modal-box, html.th-neon #paramsMenu { border-color: var(--neo) !important; box-shadow: 0 0 24px var(--neo-glow) !important; }
 /* Choix de la couleur néon */
@@ -8377,7 +8398,7 @@ html.th-neon .modal-box, html.th-neon #paramsMenu { border-color: var(--neo) !im
 .neo-sw button.sel { border-color: #fff; transform: scale(1.08); }
 .neo-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 4px 0 14px; font-size: 13px; opacity: .85; }
 .neo-row input[type=color] { width: 44px; height: 32px; border: none; background: none; padding: 0; cursor: pointer; }
-.neo-prev { height: 54px; border-radius: 14px; margin: 0 0 14px; display: flex; align-items: center; justify-content: center; font: 700 22px 'Orbitron', sans-serif;
+.neo-prev { height: 54px; border-radius: 14px; margin: 0 0 14px; display: flex; align-items: center; justify-content: center; font: 800 22px 'Exo 2', sans-serif;
     color: #fff; border: 1.5px solid var(--c); background: rgba(4,4,10,.7); box-shadow: 0 0 14px var(--c), inset 0 0 12px color-mix(in srgb, var(--c) 30%, transparent);
     text-shadow: 0 0 6px var(--c), 0 0 18px var(--c); }
 /* Fenêtre Balance */
@@ -8398,6 +8419,7 @@ html.th-neon .modal-box, html.th-neon #paramsMenu { border-color: var(--neo) !im
 html[data-theme="sobre"] .nb-proj, html[data-theme="sobre"] .btn-projet { --sb-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8h14l-1 13H6z'/%3E%3Cpath d='M9 8V6a3 3 0 0 1 6 0v2'/%3E%3C/svg%3E"); }
 html[data-theme="sobre"] .nav-btn.nb-proj { background: transparent !important; box-shadow: none !important; border: 1px solid transparent !important; border-radius: 8px !important; }
 html[data-theme="sobre"] .nav-bar .nav-btn.nb-proj.active { background: rgba(255,255,255,0.08) !important; }
+html.th-neon[data-theme] .nav-btn.nav-btn.nb-proj { background: rgba(4, 4, 10, 0.6) !important; border: 1.5px solid var(--sb-line) !important; box-shadow: 0 0 10px var(--neo-glow), inset 0 0 10px color-mix(in srgb, var(--neo) 18%, transparent) !important; border-radius: 12px !important; }
 #pjModal { overflow-y: auto; align-items: safe center !important; padding: 12px; }
 #pjModal .modal-box { max-width: 400px; text-align: left; margin: auto; }
 #pjModal .modal-title { text-align: center; margin-bottom: 12px; }
