@@ -6985,7 +6985,7 @@ neoSync();
         </div>
         <div class="pref-sec">Code PIN</div>
         <div class="pin-pref" id="pinPref"></div>
-        <p class="pref-note" style="text-align:center;opacity:.6;margin-top:12px">Version client 20-12 · 18h05</p>
+        <p class="pref-note" style="text-align:center;opacity:.6;margin-top:12px">Version client 23-12 · 18h15</p>
         </div>
         <button class="modal-cancel" onclick="closePrefs()">Fermer</button>
     </div>
@@ -8171,6 +8171,21 @@ render();
             ". . . . c c c c . . . ." !important;
     }
 }
+/* Téléphone couché (paysage, peu de hauteur) : cartes plus petites, tuiles du milieu plus hautes */
+@media (min-width: 768px) and (max-width: 1023px) and (max-height: 500px) {
+    html #accueilPage .acc-bento {
+        grid-template-rows: calc(var(--u) * 0.8) calc(var(--u) * 0.8) calc(var(--u) * 1.15) calc(var(--u) * 0.62) calc(var(--u) * 0.62) !important;
+    }
+    /* les 4 tuiles du milieu : titre au-dessus, montant en dessous, comme Balance */
+    html #accueilPage .acc-bento :is(.bt-ep, .bt-pv) { flex-direction: column !important; align-items: center !important; justify-content: center !important; text-align: center; }
+    html #accueilPage .acc-bento .bt-enc { flex-direction: column !important; align-items: stretch !important; justify-content: center !important; }
+    html #accueilPage .acc-bento :is(.bt-ep, .bt-pv, .bt-enc) .chip-label { text-align: center; }
+    html #accueilPage .acc-bento :is(.bt-ep, .bt-pv, .bt-enc) .chip-label { max-width: none !important; width: auto !important; white-space: nowrap !important; flex: 0 0 auto !important; margin: 0 0 4px !important; align-self: center !important; }
+    html #accueilPage .acc-bento :is(.bt-ep, .bt-pv) :is(.chip-val, .mini-val) { margin: 0 !important; align-self: center !important; text-align: center !important; }
+    html #accueilPage .acc-bento .bt-enc .enc-duo { justify-content: center !important; align-items: flex-end !important; width: 100% !important; flex: 1 1 auto !important; margin: 0 !important; }
+    html #accueilPage .acc-bento .bt-enc .enc-part { flex: 1 1 0 !important; align-items: center !important; justify-content: flex-end !important; }
+    html #accueilPage .acc-bento .bt-enc .enc-part b { font-size: clamp(15px, 2.6vw, 24px) !important; }
+}
 @media (min-width: 1024px) {
     #accueilPage:not([style*="display: none"]) {
         grid-template-areas:
@@ -8499,7 +8514,7 @@ accStyleApply(accStyleGet());
 /* Propositions de libellés à la saisie (2026-12-19, demande de Ben) :
    les libellés déjà saisis (journal, mois clôturés, récurrentes, plusieurs fois, fixes, revenus) sont proposés dès les premières lettres. */
 (function () {
-    const IDS = /^(txLib|pmLib|recLib|edLib|pvExLib|fi-l-\d+|trib-l-\d+)$/;
+    const IDS = /^(txLib|pmLib|recLib|edLib|pvExLib|pjLib|txQ|newFixName|newTribName|newVarName|ncName|epNewName|fi-l-\d+|trib-l-\d+)$/;
     const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     function memoAdd(l, cat) {
         l = String(l || '').trim(); if (!l) return;
@@ -8512,7 +8527,7 @@ accStyleApply(accStyleGet());
     function pool(kind) {
         const map = new Map();
         const put = (l, cat, w) => { l = String(l || '').trim(); if (!l) return; const k = norm(l); const o = map.get(k) || { l, n: 0, cat: '' }; o.n += w; if (cat && !o.cat) o.cat = cat; map.set(k, o); };
-        const dep = kind === 'dep' || kind === 'all', fix = kind === 'fix' || kind === 'all', rev = kind === 'rev' || kind === 'all';
+        const dep = kind === 'dep' || kind === 'all' || kind === 'search', fix = kind === 'fix' || kind === 'all', rev = kind === 'rev' || kind === 'all';
         if (dep) {
             Object.values(store.libMemo || {}).forEach(m => put(m.l, m.cat, m.n * 2));
             (store.transactions || []).forEach(t => put(t.lib, t.cat, 1));
@@ -8522,6 +8537,32 @@ accStyleApply(accStyleGet());
         }
         if (fix) (store.fixes || []).forEach(c => c.items.forEach(i => put(i.l, '', 1)));
         if (rev) (store.tributs || []).forEach(c => c.items.forEach(i => put(i.lib, '', 1)));
+        // noms de catégories : celles déjà vues (journal, historique), sauf celles qui existent encore pour ce type
+        if (/^cat-/.test(kind)) {
+            const t = kind.slice(4), have = new Set([].concat(t === 'fix' ? store.fixes || [] : t === 'rev' ? store.tributs || [] : store.variables || []).map(c => norm(c.name)));
+            const seen = new Map(), add = (n, w) => { n = String(n || '').trim(); if (!n || n === 'Sans catégorie' || n === 'Plusieurs fois' || have.has(norm(n))) return; const k = norm(n); const o = seen.get(k) || { l: n, n: 0, cat: '' }; o.n += w; seen.set(k, o); };
+            const H = (store.historiqueMois || []).filter(Boolean);
+            if (t === 'fix') H.forEach(h => ((h.repart || {}).fix || []).forEach(x => add(x.name, 1)));
+            else if (t === 'rev') {}
+            else {
+                H.forEach(h => { ((h.repart || {}).dep || []).forEach(x => add(x.name, 1)); [].concat(h.diffDetail || [], h.immDetail || []).forEach(d => add(d.cat, 1)); });
+                (store.transactions || []).forEach(x => add(x.cat, 1));
+                Object.values(store.libMemo || {}).forEach(m => add(m.cat, 1));
+            }
+            (t === 'fix' ? ['Logement', 'Loyer', 'Énergie', 'Électricité', 'Eau', 'Internet', 'Téléphone', 'Assurances', 'Crédit', 'Impôts', 'Abonnements', 'Transport', 'Enfants', 'Banque']
+             : t === 'rev' ? ['Salaire', 'Primes', 'Allocations', 'CAF', 'Remboursements', 'Freelance', 'Loyers perçus', 'Pension', 'Aides']
+             : ['Alimentation', 'Courses', 'Restaurant', 'Essence', 'Transport', 'Loisirs', 'Santé', 'Shopping', 'Vêtements', 'Cadeaux', 'Maison', 'Animaux', 'Enfants', 'Vacances', 'Sorties', 'Beauté'])
+                .forEach(n => add(n, 0));
+            return [...seen.values()];
+        }
+        if (kind === 'compte') {
+            const have = new Set((store.comptesEp || []).map(c => norm(c.name)));
+            const seen = new Map(), add = (n, w) => { n = String(n || '').trim(); if (!n || have.has(norm(n))) return; const k = norm(n); const o = seen.get(k) || { l: n, n: 0, cat: '' }; o.n += w; seen.set(k, o); };
+            (store.historiqueMois || []).forEach(h => h && (h.comptesEp || []).forEach(c => add(c.name, 1)));
+            ['Livret A', 'LDDS', 'LEP', 'PEL', 'CEL', 'Compte joint', 'Assurance vie', 'PEA', 'Livret jeune', 'Compte épargne'].forEach(n => add(n, 0));
+            return [...seen.values()];
+        }
+        if (kind === 'search') (store.variables || []).forEach(c => put(c.name, '', 1));
         return [...map.values()];
     }
     function kindOf(id) {
@@ -8529,6 +8570,12 @@ accStyleApply(accStyleGet());
         if (/^trib-l-/.test(id)) return 'rev';
         if (id === 'edLib') return typeof edRef !== 'undefined' && edRef ? (edRef.kind === 'fix' ? 'fix' : edRef.kind === 'trib' ? 'rev' : 'dep') : 'all';
         if (id === 'pvExLib') return 'all';
+        if (id === 'newFixName') return 'cat-fix';
+        if (id === 'newTribName') return 'cat-rev';
+        if (id === 'newVarName') return 'cat-dep';
+        if (id === 'ncName') return typeof ncType !== 'undefined' ? (ncType === 'fix' ? 'cat-fix' : ncType === 'trib' ? 'cat-rev' : 'cat-dep') : 'cat-dep';
+        if (id === 'epNewName') return 'compte';
+        if (id === 'txQ') return 'search';
         return 'dep';
     }
     // suite grisée dans le champ : « Lec » → « lerc » en gris, validée d'un toucher (ou Tab / flèche droite)
@@ -8537,12 +8584,23 @@ accStyleApply(accStyleGet());
     document.body.appendChild(box);
     const tEl = box.querySelector('.ls-typed'), rEl = box.querySelector('.ls-rest');
     let cur = null, best = null;
-    function hide() { box.style.display = 'none'; best = null; }
+    function hide() { box.style.display = 'none'; best = null; if (box.parentNode !== document.body) document.body.appendChild(box); }
     function place(inp) {
+        // Posée juste après le champ, en position absolue dans le même conteneur : elle suit le champ même quand
+        // le clavier du téléphone fait défiler l'écran (en position fixe, iPhone la décalait hors du champ).
+        if (box.previousElementSibling !== inp) inp.insertAdjacentElement('afterend', box);
         const r = inp.getBoundingClientRect(), cs = getComputedStyle(inp);
-        Object.assign(box.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px',
-            paddingLeft: (parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth)) + 'px', paddingRight: '0px',
-            font: cs.font, letterSpacing: cs.letterSpacing, textTransform: cs.textTransform, color: cs.color, lineHeight: r.height + 'px' });
+        // Safari ne donne pas le raccourci « font » : on copie chaque propriété
+        Object.assign(box.style, { position: 'absolute', left: inp.offsetLeft + 'px', top: inp.offsetTop + 'px', width: r.width + 'px', height: r.height + 'px',
+            paddingLeft: (parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth)) + 'px', paddingRight: '0px', margin: '0',
+            fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight, fontStyle: cs.fontStyle,
+            letterSpacing: cs.letterSpacing, textTransform: cs.textTransform, color: cs.color, lineHeight: r.height + 'px' });
+        // champ au texte centré (ou à droite) : la suite grise démarre là où finit le texte tapé
+        const al = cs.textAlign, padL = parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth);
+        if (al === 'center' || al === 'right' || al === 'end') {
+            const inner = r.width - padL - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth), tw = tEl.offsetWidth;
+            box.style.paddingLeft = (padL + Math.max(0, al === 'center' ? (inner - tw) / 2 : inner - tw)) + 'px';
+        }
         // texte trop long pour le champ : pas de suite affichée
         if (tEl.offsetWidth + rEl.offsetWidth + 40 > r.width - parseFloat(cs.paddingLeft)) { const room = r.width - parseFloat(cs.paddingLeft) - tEl.offsetWidth - 40; if (room < 20) hide(); else rEl.style.maxWidth = room + 'px'; }
     }
